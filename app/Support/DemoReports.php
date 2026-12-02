@@ -42,6 +42,7 @@ class DemoReports
                             'time' => $time,
                             'source' => $round % 2 === 0 ? 'กล้องช่วยตรวจ' : 'ยืนยันเองบางขั้น',
                             'kind' => 'ข้อมูลจำลอง',
+                            'score' => null,
                         ];
                     }
                     $count = count($events);
@@ -58,6 +59,7 @@ class DemoReports
                         'time' => $time,
                         'source' => $manual === 0 ? 'กล้องช่วยตรวจทุกขั้น' : "ยืนยันเอง $manual ขั้น",
                         'kind' => 'ผลทดสอบ',
+                        'score' => $saved['score'] === null ? null : (int) $saved['score'],
                     ];
                     $count = ($count ?? 0) + 1;
                 }
@@ -71,6 +73,10 @@ class DemoReports
                     'events' => $events,
                 ];
             });
+            $scoredEvents = $days->flatMap(fn (array $day) => $day['events'])
+                ->filter(fn (array $event) => $event['score'] !== null);
+            $scores = $scoredEvents->pluck('score');
+            $lastScoredEvent = $scoredEvents->sortByDesc('time')->first();
 
             return [
                 'id' => $sample['id'],
@@ -82,6 +88,9 @@ class DemoReports
                 'met_days' => $days->where('status', 'met')->count(),
                 'recorded_days' => $days->whereNotNull('count')->count(),
                 'last_event' => $days->reverse()->flatMap(fn (array $day) => array_reverse($day['events']))->first(),
+                'score_average' => $scores->isEmpty() ? null : (int) round($scores->avg()),
+                'score_count' => $scores->count(),
+                'last_score' => $lastScoredEvent['score'] ?? null,
             ];
         });
     }

@@ -23,6 +23,15 @@ function angleAtShoulder(shoulder, elbow, hip) {
     return Math.acos(Math.max(-1, Math.min(1, cosine))) * 180 / Math.PI;
 }
 
+function projectedArmAngle(shoulder, elbow, torsoEnd) {
+    const arm = [elbow.x - shoulder.x, elbow.y - shoulder.y];
+    const torso = [torsoEnd.x - shoulder.x, torsoEnd.y - shoulder.y];
+    const length = Math.hypot(...arm) * Math.hypot(...torso);
+    if (length < 0.0001) return null;
+    const cosine = arm.reduce((sum, value, index) => sum + value * torso[index], 0) / length;
+    return Math.acos(Math.max(-1, Math.min(1, cosine))) * 180 / Math.PI;
+}
+
 export function averageLandmarks(frames) {
     const usableFrames = frames.filter(Array.isArray);
     if (usableFrames.length === 0) return null;
@@ -42,17 +51,12 @@ export function averageLandmarks(frames) {
 }
 
 export function evaluatePose(landmarks, step, worldLandmarks) {
-    const needsTorso = step === 'lift' || step === 'rest';
-    const required = needsTorso ? [...REQUIRED, 23, 24] : REQUIRED;
-    if (!landmarks || required.some((index) => {
+    if (!landmarks || REQUIRED.some((index) => {
         const point = landmarks[index];
         return !point || !Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.visibility) || point.visibility < VISIBILITY;
     })) {
         return { visible: false, matched: false, near: false };
     }
-    if (needsTorso && [11, 12, 13, 14, 23, 24].some((index) =>
-        !worldLandmarks?.[index] || ['x', 'y', 'z'].some((axis) => !Number.isFinite(worldLandmarks[index][axis]))
-    )) return { visible: false, matched: false, near: false };
 
     const [leftShoulder, rightShoulder, leftWrist, rightWrist] = [landmarks[11], landmarks[12], landmarks[15], landmarks[16]];
     const width = Math.hypot(leftShoulder.x - rightShoulder.x, leftShoulder.y - rightShoulder.y);
@@ -62,31 +66,50 @@ export function evaluatePose(landmarks, step, worldLandmarks) {
     const hands = { x: (leftWrist.x + rightWrist.x) / 2, y: (leftWrist.y + rightWrist.y) / 2 };
     const handDistance = Math.hypot(leftWrist.x - rightWrist.x, leftWrist.y - rightWrist.y);
     const together = handDistance <= width * 0.55;
+    const hipPoints = [landmarks[23], landmarks[24]];
+    const hipsVisible = hipPoints.every((point) => point
+        && Number.isFinite(point.x) && Number.isFinite(point.y)
+        && Number.isFinite(point.visibility) && point.visibility >= VISIBILITY);
+    const hipCenter = hipsVisible
+        ? { x: (hipPoints[0].x + hipPoints[1].x) / 2, y: (hipPoints[0].y + hipPoints[1].y) / 2 }
+        : { x: center.x, y: center.y + width };
     // The preview is mirrored, so screen-left corresponds to increasing camera x.
     const offset = step === 'left' ? 0.65 : step === 'right' ? -0.65 : 0;
-    const target = { x: center.x + width * offset, y: hands.y, radius: width * 0.38 };
+    const target = step === 'lift'
+        ? {
+            x: center.x,
+            y: center.y + (hipCenter.y - center.y) * Math.cos(40 * Math.PI / 180),
+            radius: width * 0.38,
+        }
+        : { x: center.x + width * offset, y: hands.y, radius: width * 0.38 };
     let matched = ['hands', 'left', 'right'].includes(step) && together && Math.abs(hands.x - target.x) <= target.radius;
     let near = ['hands', 'left', 'right'].includes(step)
         && handDistance <= width * 0.75
         && Math.abs(hands.x - target.x) <= target.radius * 1.35;
-    if (needsTorso) {
-        const angles = [[11, 13, 23], [12, 14, 24]].map(([shoulder, elbow, hip]) =>
-            angleAtShoulder(worldLandmarks[shoulder], worldLandmarks[elbow], worldLandmarks[hip])
-        );
+    if (step === 'lift') {
+        const angles = [[11, 13, 23], [12, 14, 24]].map(([shoulderIndex, elbowIndex, hipIndex]) => {
+            const shoulder = landmarks[shoulderIndex];
+            const elbow = landmarks[elbowIndex];
+            const worldShoulder = worldLandmarks?.[shoulderIndex];
+            const worldElbow = worldLandmarks?.[elbowIndex];
+            const worldHip = worldLandmarks?.[hipIndex];
+            if ([worldShoulder, worldElbow, worldHip].every((point) =>
+                point && ['x', 'y', 'z'].every((axis) => Number.isFinite(point[axis]))
+            )) return angleAtShoulder(worldShoulder, worldElbow, worldHip);
+            return projectedArmAngle(shoulder, elbow, hipCenter);
+        });
         if (angles.some((angle) => angle === null)) return { visible: false, matched: false, near: false };
-        if (step === 'lift') {
-            matched = together && angles.every((angle) => angle >= 30 && angle <= 50);
-            near = handDistance <= width * 0.75 && angles.every((angle) => angle >= 20 && angle <= 60);
-        } else {
-            matched = angles.every((angle) => angle <= 20)
-                && landmarks[15].y > landmarks[13].y && landmarks[16].y > landmarks[14].y
-                && Math.abs(landmarks[15].x - leftShoulder.x) < width * 0.5
-                && Math.abs(landmarks[16].x - rightShoulder.x) < width * 0.5;
-            near = angles.every((angle) => angle <= 30)
-                && landmarks[15].y > landmarks[13].y && landmarks[16].y > landmarks[14].y
-                && Math.abs(landmarks[15].x - leftShoulder.x) < width * 0.7
-                && Math.abs(landmarks[16].x - rightShoulder.x) < width * 0.7;
-        }
+        matched = together && angles.every((angle) => angle >= 30 && angle <= 50);
+        near = handDistance <= width * 0.75 && angles.every((angle) => angle >= 20 && angle <= 60);
+    } else if (step === 'rest') {
+        const elbowsBelowShoulders = landmarks[13].y > leftShoulder.y && landmarks[14].y > rightShoulder.y;
+        const wristsBelowElbows = leftWrist.y > landmarks[13].y && rightWrist.y > landmarks[14].y;
+        const closeToSides = Math.abs(leftWrist.x - leftShoulder.x) < width * 0.8
+            && Math.abs(rightWrist.x - rightShoulder.x) < width * 0.8;
+        const nearSides = Math.abs(leftWrist.x - leftShoulder.x) < width * 1.0
+            && Math.abs(rightWrist.x - rightShoulder.x) < width * 1.0;
+        matched = elbowsBelowShoulders && wristsBelowElbows && closeToSides;
+        near = elbowsBelowShoulders && wristsBelowElbows && nearSides;
     }
     return { visible: true, matched, near: near || matched, target, together };
 }

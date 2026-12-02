@@ -75,6 +75,7 @@ class DemoReportsTest extends TestCase
             'patient_id' => 'demo-03',
             'request_id' => str_repeat('a', 32),
             'steps' => ['camera', 'manual', 'camera', 'manual', 'camera'],
+            'score' => 92,
         ];
         $this->postJson('/demo-rounds', $payload)->assertOk()->assertJson(['saved' => true]);
         $this->postJson('/demo-rounds', $payload)->assertOk();
@@ -84,17 +85,26 @@ class DemoReportsTest extends TestCase
         $this->assertSame('below', $patient['today']['status']);
         $this->assertSame('ผลทดสอบ', $patient['today']['events'][0]['kind']);
         $this->assertSame('ยืนยันเอง 2 ขั้น', $patient['today']['events'][0]['source']);
+        $this->assertSame(92, $patient['today']['events'][0]['score']);
+        $this->assertSame(92, $patient['score_average']);
+        $this->assertSame(92, $patient['last_score']);
         $this->assertSame(2, app(DemoReports::class)->patients()->firstWhere('id', 'demo-01')['today']['count']);
-        $this->get('/reports/demo-03')->assertOk()->assertSee('ผลทดสอบ')->assertSee('ยืนยันเอง 2 ขั้น');
+        $this->get('/reports/demo-03')->assertOk()
+            ->assertSee('ผลทดสอบ')->assertSee('ยืนยันเอง 2 ขั้น')
+            ->assertSee('92 / 100')->assertSee('คะแนนเฉลี่ย 7 วัน');
+        $this->get('/reports')->assertOk()->assertSee('คะแนนล่าสุด')->assertSee('92 / 100');
 
         $payload['patient_id'] = 'demo-01';
         $this->postJson('/demo-rounds', $payload)->assertStatus(409);
         $this->assertSame(2, app(DemoReports::class)->patients()->firstWhere('id', 'demo-01')['today']['count']);
+        $payload['patient_id'] = 'demo-03';
+        $payload['score'] = 93;
+        $this->postJson('/demo-rounds', $payload)->assertStatus(409);
     }
 
     public function test_round_requires_fictional_patient_and_five_valid_steps(): void
     {
-        $payload = ['patient_id' => 'real-person', 'request_id' => str_repeat('b', 32), 'steps' => array_fill(0, 5, 'camera')];
+        $payload = ['patient_id' => 'real-person', 'request_id' => str_repeat('b', 32), 'steps' => array_fill(0, 5, 'camera'), 'score' => 90];
         $this->postJson('/demo-rounds', $payload)->assertUnprocessable()->assertJsonValidationErrors('patient_id');
         $payload['patient_id'] = 'demo-01';
         $payload['steps'] = ['camera', 'manual'];
@@ -104,5 +114,10 @@ class DemoReportsTest extends TestCase
         $payload['steps'] = array_fill(0, 5, 'camera');
         $payload['request_id'] = 'invalid';
         $this->postJson('/demo-rounds', $payload)->assertUnprocessable()->assertJsonValidationErrors('request_id');
+        $payload['request_id'] = str_repeat('b', 32);
+        $payload['score'] = 84;
+        $this->postJson('/demo-rounds', $payload)->assertUnprocessable()->assertJsonValidationErrors('score');
+        $payload['score'] = 100;
+        $this->postJson('/demo-rounds', $payload)->assertUnprocessable()->assertJsonValidationErrors('score');
     }
 }

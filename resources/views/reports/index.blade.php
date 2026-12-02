@@ -11,7 +11,7 @@
     </div>
     <div class="date-pill" id="report-date"><span>◷</span> วันนี้ {{ $today->format('d/m/Y') }} <small>เวลาประเทศไทย</small></div>
 </div>
-<div class="demo-alert"><span>✳</span><p><strong>ข้อมูลสำหรับสาธิตเท่านั้น</strong> · รวมข้อมูลสมมติกับผลทดสอบจากหน้าฝึก ห้ามใช้ข้อมูลผู้ป่วยจริง เป้าหมายรายบุคคลเป็นเพียงตัวอย่าง รวมผู้ป่วยที่ปิดใช้งานแล้ว</p></div>
+<div class="demo-alert"><span>✳</span><p><strong>ข้อมูลสำหรับสาธิตเท่านั้น</strong> · คะแนนเป็นคะแนนสุ่มจากหน้าฝึก ไม่ใช่การประเมินทางการแพทย์ รวมข้อมูลสมมติกับผลทดสอบ ห้ามใช้ข้อมูลผู้ป่วยจริง เป้าหมายรายบุคคลเป็นเพียงตัวอย่าง รวมผู้ป่วยที่ปิดใช้งานแล้ว</p></div>
 
 <section class="summary-grid" id="report-summary" aria-label="สรุปสถานะวันนี้">
     <article class="summary-card"><div class="summary-top">ผู้ป่วยตัวอย่าง <span class="summary-icon sage">♧</span></div><div class="summary-number">{{ $total }} <small>คน</small></div><p>ทั้งหมดในระบบตัวอย่าง</p></article>
@@ -40,7 +40,7 @@
     @error('q') <p class="form-error">{{ $message }}</p> @enderror
     <div class="table-wrap">
         <table>
-            <thead><tr><th>ผู้ป่วยตัวอย่าง</th><th>วันนี้</th><th>สถานะวันนี้</th><th>รวม 7 วัน</th><th>ฝึกล่าสุด</th><th><span class="sr-only">รายละเอียด</span></th></tr></thead>
+            <thead><tr><th>ผู้ป่วยตัวอย่าง</th><th>วันนี้</th><th>สถานะวันนี้</th><th>รวม 7 วัน</th><th>คะแนนล่าสุด</th><th>ฝึกล่าสุด</th><th><span class="sr-only">รายละเอียด</span></th></tr></thead>
             <tbody id="report-patient-rows">
             @forelse ($patients as $patient)
                 <tr>
@@ -48,11 +48,12 @@
                     <td><strong>{{ $patient['today']['count'] === null ? '—' : $patient['today']['count'] }} / {{ $patient['today']['goal'] }}</strong><small>รอบ</small></td>
                     <td>@include('reports._status', ['status' => $patient['today']['status']])</td>
                     <td><strong>{{ $patient['total'] }}</strong><small>รอบที่บันทึก</small></td>
+                    <td><strong>{{ $patient['last_score'] === null ? '—' : $patient['last_score'].' / 100' }}</strong><small>{{ $patient['last_score'] === null ? 'ไม่มีคะแนนเดโม' : 'คะแนนสุ่มจากรอบล่าสุด' }}</small></td>
                     <td>{{ $patient['last_event'] ? $patient['last_event']['time']->format('d/m/Y') : '—' }}<small>{{ $patient['last_event'] ? $patient['last_event']['time']->format('H:i').' น.' : 'ไม่มีรายการ' }}</small></td>
                     <td><a class="detail-link" href="{{ route('reports.show', ['patient' => $patient['id'], 'exercise' => $exercise]) }}">ดูรายละเอียด <span>→</span></a></td>
                 </tr>
             @empty
-                <tr><td class="empty" colspan="6">ไม่พบผู้ป่วยตัวอย่างที่ตรงกับคำค้น</td></tr>
+                <tr><td class="empty" colspan="7">ไม่พบผู้ป่วยตัวอย่างที่ตรงกับคำค้น</td></tr>
             @endforelse
             </tbody>
         </table>

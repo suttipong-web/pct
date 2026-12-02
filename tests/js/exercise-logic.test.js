@@ -54,19 +54,33 @@ function worldPose(leftAngle, rightAngle = leftAngle) {
     return points;
 }
 
-test('estimates lift from both shoulders and requires visible torso and hands together', () => {
+test('estimates lift from both shoulders and hands, preferring 3D torso landmarks', () => {
     assert.equal(evaluatePose(pose(), 'lift', worldPose(40)).matched, true);
     assert.equal(evaluatePose(pose(), 'lift', worldPose(20)).matched, false);
     assert.equal(evaluatePose(pose(), 'lift', worldPose(25)).near, true);
     assert.equal(evaluatePose(pose(), 'lift', worldPose(70)).near, false);
     assert.equal(evaluatePose(pose(), 'lift', worldPose(40, 60)).matched, false);
-    assert.equal(evaluatePose(pose(), 'lift').visible, false);
+    assert.equal(evaluatePose(pose(), 'lift').visible, true);
     const hidden = pose();
     hidden[23].visibility = 0.1;
-    assert.equal(evaluatePose(hidden, 'lift', worldPose(40)).visible, false);
+    assert.equal(evaluatePose(hidden, 'lift', worldPose(40)).visible, true);
     const separated = pose();
     separated[16].x = 0.9;
     assert.equal(evaluatePose(separated, 'lift', worldPose(40)).matched, false);
+});
+
+test('allows seated lift tracking without visible hips and returns a visual target', () => {
+    const lifted = pose();
+    lifted[13] = { x: 0.298, y: 0.483, visibility: 1 };
+    lifted[14] = { x: 0.702, y: 0.483, visibility: 1 };
+    lifted[23].visibility = 0.1;
+    lifted[24].visibility = 0.1;
+
+    const result = evaluatePose(lifted, 'lift');
+    assert.equal(result.visible, true);
+    assert.equal(result.matched, true);
+    assert.ok(result.target.y > 0.3);
+    assert.equal(result.target.x, 0.5);
 });
 
 test('recognizes resting arms but rejects raised or folded arms', () => {
@@ -75,9 +89,9 @@ test('recognizes resting arms but rejects raised or folded arms', () => {
     resting[14] = { x: 0.65, y: 0.5, visibility: 1 };
     resting[15] = { x: 0.35, y: 0.7, visibility: 1 };
     resting[16] = { x: 0.65, y: 0.7, visibility: 1 };
-    assert.equal(evaluatePose(resting, 'rest', worldPose(0)).matched, true);
-    assert.equal(evaluatePose(resting, 'rest', worldPose(40)).matched, false);
-    assert.equal(evaluatePose(resting, 'rest', worldPose(25)).near, true);
+    resting[23].visibility = 0.1;
+    resting[24].visibility = 0.1;
+    assert.equal(evaluatePose(resting, 'rest').matched, true);
     resting[15].y = 0.3;
     assert.equal(evaluatePose(resting, 'rest', worldPose(0)).matched, false);
 });

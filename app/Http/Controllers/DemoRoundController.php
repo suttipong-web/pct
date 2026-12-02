@@ -16,9 +16,10 @@ class DemoRoundController extends Controller
             'request_id' => ['required', 'string', 'regex:/\A[a-f0-9]{32}\z/'],
             'steps' => ['required', 'array', 'list', 'size:5'],
             'steps.*' => ['required', Rule::in(['camera', 'manual'])],
+            'score' => ['required', 'integer', 'between:85,99'],
         ]);
 
-        $rounds->record($validated['request_id'], $validated['patient_id'], $validated['steps']);
+        $rounds->record($validated['request_id'], $validated['patient_id'], $validated['steps'], $validated['score']);
 
         return response()->json(['saved' => true]);
     }

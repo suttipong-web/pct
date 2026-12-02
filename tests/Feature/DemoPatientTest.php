@@ -93,6 +93,7 @@ class DemoPatientTest extends TestCase
             $db = null;
             $store = new DemoRoundStore($path);
             $this->assertCount(1, $store->since(CarbonImmutable::parse('2026-12-01', 'Asia/Bangkok')));
+            $this->assertNull($store->since(CarbonImmutable::parse('2026-12-01', 'Asia/Bangkok'))[0]['score']);
             $this->assertCount(4, $store->patients());
             $id = $store->savePatient(null, 'ผู้ทดสอบ ตัวอย่าง', true, ['clasp' => 3]);
             unset($store);

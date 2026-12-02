@@ -52,7 +52,7 @@ h1{font-size:32px;line-height:1.3;margin:10px 0 5px;color:#1e4437}
 .demo-alert p{font-size:12px;line-height:1.7;margin:1px 0}
 .demo-alert strong{color:#846640}
 .summary-grid,.detail-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:26px}
-.detail-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.detail-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
 .summary-card,.panel{background:#fff;border:1px solid #e4ede6;border-radius:16px;box-shadow:0 10px 30px #315c3f08}
 .summary-card{padding:20px 21px;min-height:145px}
 .summary-top{display:flex;justify-content:space-between;align-items:center;color:#718b7b;font-size:13px;font-weight:600}
@@ -149,5 +149,5 @@ td small{display:block;color:#9aaca0;font-size:11px;margin-top:3px}
 .report-footer{text-align:center;border-top:1px solid #e3ebe5;padding:20px;color:#96a99c;font-size:11px}
 .report-footer span{padding:0 5px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media(max-width:850px){.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.header-inner{padding:0 5%;gap:25px}.report-main{padding:35px 5% 50px}.summary-card{padding:16px}.page-heading{align-items:flex-start}}
+@media(max-width:850px){.summary-grid,.detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.header-inner{padding:0 5%;gap:25px}.report-main{padding:35px 5% 50px}.summary-card{padding:16px}.page-heading{align-items:flex-start}}
 @media(max-width:600px){.header-inner{height:auto;min-height:70px;gap:14px;flex-wrap:wrap;padding-top:12px;padding-bottom:10px}.brand{font-size:19px}.brand-mark{width:37px;height:37px}.navigation{gap:15px;height:42px;margin-left:auto}.navigation a{font-size:12px}.header-tag{display:none}.page-heading,.panel-heading{flex-direction:column;align-items:flex-start}.date-pill{font-size:12px}.date-pill small{display:inline;margin-left:5px}.report-main{padding:28px 4% 45px}h1{font-size:27px}.summary-grid,.detail-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.summary-card{min-height:125px}.summary-number{font-size:26px}.summary-top{font-size:11px}.summary-card p{font-size:11px}.panel{padding:16px}.panel-heading h2{font-size:19px}.search-form{flex-wrap:wrap}.search-field{flex:1;min-width:180px}.chart-key{gap:9px 13px}.chart{height:160px}.patient-heading{gap:10px}.detail-heading h1{font-size:23px}.goal-fields{grid-template-columns:1fr}}

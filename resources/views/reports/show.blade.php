@@ -20,12 +20,13 @@
     </select>
     <button class="search-button" type="submit">ดูรายงาน</button>
 </form>
-<div class="demo-alert"><span>✳</span><p><strong>ข้อมูลสำหรับสาธิตเท่านั้น</strong> · รวมข้อมูลจำลองกับผลทดสอบจากหน้าฝึก จำนวนรอบและสถานะไม่ใช่คะแนนทางคลินิก ห้ามใช้ข้อมูลผู้ป่วยจริง</p></div>
+<div class="demo-alert"><span>✳</span><p><strong>ข้อมูลสำหรับสาธิตเท่านั้น</strong> · คะแนนในรายงานเป็นคะแนนสุ่ม 85–99 เพื่อทดลองหน้าจอ ไม่ใช่ผลประเมินหรือคะแนนทางคลินิก ห้ามใช้ข้อมูลผู้ป่วยจริง</p></div>
 
 <section class="detail-stats" id="report-detail-stats" aria-label="สรุปข้อมูล 7 วัน">
     <article class="summary-card"><div class="summary-top">รอบที่บันทึกวันนี้ <span class="summary-icon sage">◷</span></div><div class="summary-number">{{ $patient['today']['count'] === null ? '—' : $patient['today']['count'] }} <small>/ {{ $goal }} รอบ</small></div>@include('reports._status', ['status' => $patient['today']['status']])</article>
     <article class="summary-card"><div class="summary-top">รอบทั้งหมด <span class="summary-icon green">↗</span></div><div class="summary-number">{{ $patient['total'] }} <small>รอบ</small></div><p>จากข้อมูลที่มีใน 7 วัน</p></article>
     <article class="summary-card"><div class="summary-top">วันที่ครบเป้าหมาย <span class="summary-icon sage">✓</span></div><div class="summary-number">{{ $patient['met_days'] }} <small>/ {{ $patient['recorded_days'] }} วันที่มีข้อมูล</small></div><p>ไม่นับวันที่ไม่มีข้อมูล</p></article>
+    <article class="summary-card score-summary"><div class="summary-top">คะแนนเฉลี่ย 7 วัน <span class="summary-icon green">★</span></div><div class="summary-number">{{ $patient['score_average'] ?? '—' }} <small>{{ $patient['score_average'] === null ? '' : '/ 100' }}</small></div><p>{{ $patient['score_count'] }} รอบที่มีคะแนน · คะแนนเดโมสุ่ม</p></article>
 </section>
 
 <section class="panel chart-panel" id="report-chart">
@@ -68,13 +69,13 @@
 <section class="panel" id="report-events">
     <div class="panel-heading"><div><div class="overline">ACTIVITY LOG</div><h2>รายละเอียดรายการฝึก</h2><p>หนึ่งรายการทดสอบคือทำครบ 5 ขั้นเดโม ไม่ใช่การนับวงหมุนจริง · เวลาประเทศไทย</p></div></div>
     <div class="table-wrap"><table>
-        <thead><tr><th>วันที่ / เวลา</th><th>ท่าที่ฝึก</th><th>จำนวน</th><th>วิธีบันทึก</th><th>ประเภทข้อมูล</th></tr></thead>
+        <thead><tr><th>วันที่ / เวลา</th><th>ท่าที่ฝึก</th><th>จำนวน</th><th>คะแนนเดโม</th><th>วิธีบันทึก</th><th>ประเภทข้อมูล</th></tr></thead>
         <tbody>
         @php $events = $patient['days']->reverse()->flatMap(fn ($day) => array_reverse($day['events'])); @endphp
         @forelse ($events as $event)
-            <tr><td>{{ $event['time']->format('d/m/Y') }} <small>{{ $event['time']->format('H:i') }} น.</small></td><td>{{ $exercises[$exercise] }}</td><td>1 รอบ</td><td>{{ $event['source'] }}</td><td>{{ $event['kind'] }}</td></tr>
+            <tr><td>{{ $event['time']->format('d/m/Y') }} <small>{{ $event['time']->format('H:i') }} น.</small></td><td>{{ $exercises[$exercise] }}</td><td>1 รอบ</td><td>{{ $event['score'] === null ? '—' : $event['score'].' / 100' }}</td><td>{{ $event['source'] }}</td><td>{{ $event['kind'] }}</td></tr>
         @empty
-            <tr><td class="empty" colspan="5">ไม่มีรายการฝึกที่บันทึกในช่วงนี้</td></tr>
+            <tr><td class="empty" colspan="6">ไม่มีรายการฝึกที่บันทึกในช่วงนี้</td></tr>
         @endforelse
         </tbody>
     </table></div>

@@ -9,6 +9,9 @@ import {
 } from './exercise-logic.js';
 
 const $ = (id) => document.getElementById(id);
+const speechAvailable = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+const femaleVoiceHints = /female|woman|หญิง|premwadee|pattara|araya|kanya/i;
+const maleVoiceHints = /male|man|ชาย|niwat|nawat/i;
 const video = $('camera');
 const canvas = $('overlay');
 const context = canvas.getContext('2d');
@@ -24,22 +27,15 @@ let stepTransitionTimer = null;
 let lastFrameAt = null;
 let lastVideoTime = -1;
 let generation = 0;
-let manualCount = 0;
-let autoCount = 0;
 let loadingCamera = false;
 let saving = false;
 let saved = false;
 let requestId = null;
+let trainingStarted = false;
+let soundEnabled = true;
+let demoScore = null;
 const completedSteps = [];
 const stepLabels = ['ประสานมือ', 'ยกมือ', 'ซ้าย', 'ขวา', 'วางแขน'];
-const poseDescriptions = [
-    'ประสานมือด้านหน้าลำตัว',
-    'ยกมือขึ้นด้านหน้าในระยะที่สบาย',
-    'เคลื่อนมือไปทางซ้าย',
-    'เคลื่อนมือไปทางขวา',
-    'ปล่อยแขนลงแนบลำตัว',
-];
-const holdInstruction = `เมื่อระบบตรวจพบตำแหน่ง ให้ค้างไว้ ${HOLD_DURATION_MS / 1000} วินาที`;
 const armPaths = [
     'M10 15l3 5 3 2 3-2 3-5',
     'M10 15l3 2 3-1 3 1 3-2',
@@ -47,6 +43,17 @@ const armPaths = [
     'M10 15l4 2 5 1 3-3',
     'M10 15l-1 7m13-7 1 7',
 ];
+
+function getThaiVoice() {
+    if (!speechAvailable) return null;
+    const voices = window.speechSynthesis.getVoices()
+        .filter((voice) => voice.lang.toLowerCase().startsWith('th'));
+    return voices.find((voice) => femaleVoiceHints.test(`${voice.name} ${voice.voiceURI}`))
+        ?? voices.find((voice) => voice.gender === 'female')
+        ?? voices.find((voice) => !maleVoiceHints.test(`${voice.name} ${voice.voiceURI}`))
+        ?? voices[0]
+        ?? null;
+}
 
 const timeline = $('step-timeline');
 STEPS.forEach((_, index) => {
@@ -79,6 +86,17 @@ function setCameraStatus(message, state = 'neutral') {
 function updateControls() {
     const selected = Boolean($('demo-patient').value);
     const finished = step >= STEPS.length;
+    $('exercise-overview').hidden = trainingStarted;
+    $('training-view').hidden = !trainingStarted;
+    $('enter-training').disabled = !selected || saving;
+    $('back-to-overview').hidden = !trainingStarted;
+    $('back-to-overview').disabled = step > 0 || Boolean(camera) || loadingCamera || saving;
+    $('sound-toggle').setAttribute('aria-pressed', String(soundEnabled));
+    $('sound-toggle').disabled = !speechAvailable;
+    $('sound-toggle').textContent = !speechAvailable
+        ? 'เสียงตอบรับไม่รองรับ'
+        : soundEnabled ? '🔊 เสียงตอบรับเปิด' : '🔇 ปิดเสียงตอบรับ';
+    $('main-layout').classList.toggle('is-training', trainingStarted);
     $('demo-patient').disabled = step > 0 || Boolean(camera) || loadingCamera || saving;
     $('start-camera').hidden = Boolean(camera) || finished;
     $('start-camera').disabled = !selected || loadingCamera || saving;
@@ -106,7 +124,12 @@ async function saveRound() {
                 'Accept': 'application/json',
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
             },
-            body: JSON.stringify({ patient_id: $('demo-patient').value, request_id: requestId, steps: completedSteps }),
+            body: JSON.stringify({
+                patient_id: $('demo-patient').value,
+                request_id: requestId,
+                steps: completedSteps,
+                score: demoScore,
+            }),
         });
         if (!response.ok) throw new Error(`Save failed: HTTP ${response.status}`);
         const result = await response.json();
@@ -127,21 +150,15 @@ async function saveRound() {
 
 function updateStep() {
     const finished = step >= STEPS.length;
-    $('step-counter').textContent = finished ? 'สาธิตครบแล้ว' : `ขั้น ${step + 1} / ${STEPS.length}`;
+    if (finished && demoScore === null) {
+        demoScore = Math.floor(Math.random() * 15) + 85;
+        $('demo-score').textContent = demoScore;
+    }
     renderTimeline();
     $('step-index').textContent = finished ? '✓' : String(step + 1).padStart(2, '0');
     $('step-title').textContent = finished ? 'สาธิตครบทุกขั้น' : STEPS[step].title;
-    $('pose-example').dataset.step = finished ? 'rest' : STEPS[step].id;
-    $('pose-caption').textContent = finished ? 'ตัวอย่างท่าจบชุด' : poseDescriptions[step];
-    $('pose-title').textContent = `ภาพตัวอย่างท่า${finished ? 'จบชุด' : STEPS[step].title}`;
-    $('step-instruction').textContent = finished
-        ? `กล้องช่วยตรวจ ${autoCount} ขั้น · ยืนยันเอง ${manualCount} ขั้น ผลนี้ไม่ใช่การประเมินทางการแพทย์`
-        : STEPS[step].instruction;
-    $('step-mode').textContent = finished ? 'สรุปการสาธิต' : STEPS[step].mode;
-    $('repeat-guidance').hidden = !finished;
-    $('feedback').textContent = finished ? 'พักได้ตามต้องการ หากมีอาการผิดปกติให้หยุดและติดต่อทีมรักษา' : (
-        camera ? holdInstruction : 'เริ่มกล้อง หรือเลือกยืนยันขั้นด้วยตนเอง'
-    );
+    $('placeholder-start').hidden = finished;
+    $('placeholder-complete').hidden = !finished;
     holdState = { elapsed: 0, lastMatchedAt: null, gapSince: null };
     poseHistory = [];
     worldPoseHistory = [];
@@ -151,8 +168,18 @@ function updateStep() {
 
 function advance(source) {
     if (step >= STEPS.length || stepAdvancing || !$('demo-patient').value) return;
-    if (source === 'camera') autoCount++; else manualCount++;
     completedSteps[step] = source;
+    if (soundEnabled && speechAvailable) {
+        const phrase = step === STEPS.length - 1 ? 'ถูกต้อง' : 'ถูกต้อง ท่าต่อไป';
+        const message = new SpeechSynthesisUtterance(phrase);
+        message.lang = 'th-TH';
+        message.rate = 0.95;
+        message.pitch = 1.2;
+        const voice = getThaiVoice();
+        if (voice) message.voice = voice;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(message);
+    }
     step++;
     updateStep();
     if (step >= STEPS.length) {
@@ -209,7 +236,7 @@ function draw(landmarks, result, visualState) {
         context.arc(landmarks[index].x * w, landmarks[index].y * h, Math.max(4, w / 100), 0, Math.PI * 2);
         context.fill();
     }
-    if (['hands', 'left', 'right'].includes(STEPS[step]?.id)) {
+    if (['hands', 'lift', 'left', 'right'].includes(STEPS[step]?.id)) {
         const { target } = result;
         context.beginPath();
         context.strokeStyle = visualState === 'passed' ? '#8df4b0' : '#ffbd82';
@@ -283,7 +310,7 @@ function processFrame(now) {
                     ? 'ค่อย ๆ ยกแขนตามคำแนะนำ'
                     : STEPS[step].id === 'rest' ? 'ค่อย ๆ วางแขนลงแนบลำตัว' : 'ค่อย ๆ ขยับมือไปตามวงเป้าหมาย');
             } else {
-                setCameraStatus('มองไม่ชัด กรุณาให้กล้องเห็นไหล่ ศอก มือ และสะโพกทั้งสองข้าง');
+                setCameraStatus('มองไม่ชัด กรุณาปรับมุมกล้องให้เห็นไหล่ ศอก และมือทั้งสองข้าง');
             }
         } else if (lastFrameAt !== null && now - lastFrameAt > 500) {
             holdState = { elapsed: 0, lastMatchedAt: null, gapSince: null };
@@ -334,7 +361,6 @@ async function startCamera() {
         $('placeholder').hidden = true;
         $('camera-label').hidden = false;
         $('stop-camera').hidden = false;
-        $('feedback').textContent = holdInstruction;
         animation = requestAnimationFrame(processFrame);
     } catch (error) {
         if (request !== generation) return;
@@ -349,6 +375,22 @@ async function startCamera() {
 }
 
 $('demo-patient').addEventListener('change', updateControls);
+$('enter-training').addEventListener('click', () => {
+    if (!$('demo-patient').value) return;
+    trainingStarted = true;
+    updateControls();
+    $('start-camera').focus();
+});
+$('back-to-overview').addEventListener('click', () => {
+    if (step > 0 || camera || loadingCamera || saving) return;
+    trainingStarted = false;
+    updateControls();
+    $('enter-training').focus();
+});
+$('sound-toggle').addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    updateControls();
+});
 $('start-camera').addEventListener('click', startCamera);
 $('stop-camera').addEventListener('click', () => stopCamera());
 $('manual-next').addEventListener('click', () => advance('manual'));
@@ -357,9 +399,8 @@ $('restart').addEventListener('click', () => {
     if (!saved) return;
     stopCamera();
     step = 0;
-    manualCount = 0;
-    autoCount = 0;
     completedSteps.length = 0;
+    demoScore = null;
     saved = false;
     requestId = null;
     $('save-status').textContent = '';
