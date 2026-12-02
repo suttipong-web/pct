@@ -1,1 +1,17 @@
 /doc/
+/.phpunit.cache
+/node_modules
+/public/build
+/public/hot
+/public/storage
+/public/vision
+/storage/*.key
+/storage/pail
+/vendor
+/.env
+/.env.backup
+/.env.production
+/.phpunit.result.cache
+/auth.json
+/.idea
+/.vscode
