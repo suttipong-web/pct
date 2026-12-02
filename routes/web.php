@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DemoReportController;
 use App\Http\Controllers\DemoRoundController;
 use App\Http\Controllers\DemoPatientController;
+use App\Http\Controllers\WalkingDashboardController;
 use App\Support\DemoReports;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     })->name('demo');
 
     Route::post('/demo-rounds', [DemoRoundController::class, 'store'])->name('demo-rounds.store');
+    Route::get('/walking', [WalkingDashboardController::class, 'index'])->name('walking.index');
+    Route::post('/walking/simulate', [WalkingDashboardController::class, 'simulate'])->name('walking.simulate');
     Route::get('/reports', [DemoReportController::class, 'index'])->name('reports.index');
     Route::get('/reports/{patient}', [DemoReportController::class, 'show'])->name('reports.show');
     Route::get('/patients', [DemoPatientController::class, 'index'])->name('patients.index');

@@ -21,6 +21,15 @@
             <option value="0" @selected((string) old('active', $patient['active']) === '0')>ปิดใช้งาน (เก็บประวัติไว้)</option>
         </select>
     @endif
+    <h2>ข้อมูลห้องและ RFID</h2>
+    <p>เตรียมข้อมูลสำหรับเดโมระบบตรวจจับการเดิน ยังไม่เชื่อมต่อ RFID Reader จริง</p>
+    <label for="patient-room">ห้อง</label>
+    <input id="patient-room" name="room" type="text" maxlength="30" required value="{{ old('room', $patient['room'] ?? '') }}" placeholder="เช่น 101 หรือ A-12">
+    @error('room') <p class="form-error">{{ $message }}</p> @enderror
+    <label for="patient-rfid">รหัสตรวจจับ RFID</label>
+    <input id="patient-rfid" name="rfid_code" type="text" minlength="3" maxlength="64" pattern="[A-Za-z0-9-]+" required value="{{ old('rfid_code', $patient['rfid_code'] ?? '') }}" placeholder="เช่น PCT-DEMO-01" autocomplete="off">
+    <p>ใช้ตัวอักษรภาษาอังกฤษ ตัวเลข และขีดกลางเท่านั้น รหัสต้องไม่ซ้ำกัน</p>
+    @error('rfid_code') <p class="form-error">{{ $message }}</p> @enderror
     <section class="login-placeholder" aria-labelledby="login-placeholder-title">
         <div class="overline">ACCOUNT ACCESS</div>
         <h2 id="login-placeholder-title">ข้อมูลการเข้าสู่ระบบ</h2>

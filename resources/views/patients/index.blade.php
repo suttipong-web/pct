@@ -11,10 +11,10 @@
 <section class="panel">
     <div class="panel-heading"><div><h2>รายชื่อผู้ป่วยตัวอย่าง</h2><p>ผู้ป่วยที่ปิดใช้งานจะไม่ปรากฏในหน้าฝึก แต่ประวัติยังอยู่ในรายงาน</p></div></div>
     <div class="table-wrap management-table"><table>
-        <thead><tr><th>ชื่อ</th><th>รหัสตัวอย่าง</th><th>สถานะผู้ป่วย</th><th>บัญชีเข้าสู่ระบบ</th><th>จัดการ</th></tr></thead>
+        <thead><tr><th>ชื่อ</th><th>ห้อง</th><th>รหัส RFID</th><th>รหัสตัวอย่าง</th><th>สถานะผู้ป่วย</th><th>บัญชีเข้าสู่ระบบ</th><th>จัดการ</th></tr></thead>
         <tbody>
         @foreach ($patients as $patient)
-            <tr><td><strong>{{ $patient['name'] }}</strong></td><td>{{ strtoupper($patient['id']) }}</td><td>{{ $patient['active'] ? 'ใช้งาน' : 'ปิดใช้งาน' }}</td><td><span class="login-not-configured">ยังไม่ตั้งค่า</span></td><td><a class="detail-link" href="{{ route('patients.edit', $patient['id']) }}">แก้ไขและตั้งเป้าหมาย →</a></td></tr>
+            <tr><td><strong>{{ $patient['name'] }}</strong></td><td>{{ $patient['room'] }}</td><td><code>{{ $patient['rfid_code'] }}</code></td><td>{{ strtoupper($patient['id']) }}</td><td>{{ $patient['active'] ? 'ใช้งาน' : 'ปิดใช้งาน' }}</td><td><span class="login-not-configured">ยังไม่ตั้งค่า</span></td><td><a class="detail-link" href="{{ route('patients.edit', $patient['id']) }}">แก้ไขข้อมูล →</a></td></tr>
         @endforeach
         </tbody>
     </table></div>

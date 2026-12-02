@@ -14,6 +14,7 @@
         <nav class="navigation" aria-label="เมนูหลัก">
             <a href="{{ route('demo') }}">หน้าฝึก</a>
             <a @class(['active' => request()->routeIs('reports.*')]) href="{{ route('reports.index') }}">รายงาน</a>
+            <a @class(['active' => request()->routeIs('walking.*')]) href="{{ route('walking.index') }}">ตรวจจับการเดิน</a>
             <a @class(['active' => request()->routeIs('patients.*')]) href="{{ route('patients.index') }}">จัดการผู้ป่วย</a>
             @if (auth()->user()->isAdmin())
                 <a @class(['active' => request()->routeIs('admin.users.*')]) href="{{ route('admin.users.index') }}">บัญชีผู้ใช้</a>
