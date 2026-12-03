@@ -6,9 +6,9 @@ export const STEPS = [
     { id: 'rest', title: 'ปล่อยแขนแนบลำตัว', instruction: 'ค่อย ๆ วางมือและปล่อยแขนลงแนบลำตัว', mode: 'กล้องช่วยตรวจตำแหน่งแขน' },
 ];
 
-export const HOLD_DURATION_MS = 2000;
+export const HOLD_DURATION_MS = 1500;
 export const MATCH_GRACE_MS = 250;
-export const POSE_SMOOTHING_FRAMES = 3;
+export const POSE_SMOOTHING_FRAMES = 2;
 export const SUCCESS_DISPLAY_MS = 1000;
 
 const REQUIRED = [11, 12, 13, 14, 15, 16];
@@ -143,7 +143,7 @@ export function heldLongEnough(matched, previousState, now, duration = HOLD_DURA
     return {
         state,
         complete: matched && remaining === 0,
-        remainingSeconds: remaining === null ? null : Math.ceil(remaining / 1000),
+        remainingSeconds: remaining === null ? null : Math.ceil(remaining / 500) / 2,
         holding: state.lastMatchedAt !== null,
     };
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { averageLandmarks, evaluatePose, heldLongEnough } from '../../resources/js/exercise-logic.js';
+import { POSE_SMOOTHING_FRAMES, averageLandmarks, evaluatePose, heldLongEnough } from '../../resources/js/exercise-logic.js';
 
 function pose(x = 0.5) {
     const points = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 1 }));
@@ -32,6 +32,7 @@ test('checks targets on the correct side of the mirrored preview', () => {
 });
 
 test('averages landmark coordinates across recent frames', () => {
+    assert.equal(POSE_SMOOTHING_FRAMES, 2);
     const frames = [
         [{ x: 0.2, y: 0.4, visibility: 0.6 }],
         [{ x: 0.4, y: 0.6, visibility: 1 }],
@@ -98,17 +99,17 @@ test('recognizes resting arms but rejects raised or folded arms', () => {
 
 test('allows brief tracking jitter without counting the gap toward the hold', () => {
     let result = heldLongEnough(true, null, 1000);
-    assert.equal(result.remainingSeconds, 2);
+    assert.equal(result.remainingSeconds, 1.5);
     let state = result.state;
     result = heldLongEnough(true, state, 2000);
-    assert.equal(result.remainingSeconds, 1);
+    assert.equal(result.remainingSeconds, 0.5);
     state = result.state;
     result = heldLongEnough(false, state, 2150);
     assert.equal(result.holding, true);
     assert.equal(result.complete, false);
     state = result.state;
     result = heldLongEnough(true, state, 2300);
-    assert.equal(result.remainingSeconds, 1);
+    assert.equal(result.remainingSeconds, 0.5);
     state = result.state;
     result = heldLongEnough(true, state, 3150);
     assert.equal(result.complete, true);
@@ -122,6 +123,16 @@ test('resets the hold after tracking is lost beyond the grace period', () => {
     result = heldLongEnough(false, result.state, 2351);
     assert.equal(result.holding, false);
     result = heldLongEnough(true, result.state, 2400);
-    assert.equal(result.remainingSeconds, 2);
+    assert.equal(result.remainingSeconds, 1.5);
     assert.equal(result.complete, false);
+});
+
+test('passes only after holding the pose for 1.5 seconds', () => {
+    let result = heldLongEnough(true, null, 1000);
+    result = heldLongEnough(true, result.state, 2499);
+    assert.equal(result.complete, false);
+    assert.equal(result.remainingSeconds, 0.5);
+    result = heldLongEnough(true, result.state, 2500);
+    assert.equal(result.complete, true);
+    assert.equal(result.remainingSeconds, 0);
 });
