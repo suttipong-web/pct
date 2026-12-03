@@ -1,0 +1,7 @@
+.install-app{margin:16px 0;color:#315b44}
+.install-app[hidden],.install-app-message[hidden]{display:none}
+.install-app-button{min-height:44px;padding:10px 16px;border:1px solid #b8d8c4;border-radius:11px;background:#edf7f0;color:#337452;font:700 14px "Noto Sans Thai","Leelawadee UI",sans-serif;cursor:pointer}
+.install-app-button:hover{background:#dcefe4}
+.install-app-button:focus-visible{outline:2px solid #4f9875;outline-offset:3px}
+.install-app-message{max-width:520px;margin:9px 0 0;padding:12px 14px;background:#f2f8f3;border:1px solid #dfece2;border-radius:10px;color:#496b58;font:13px/1.7 "Noto Sans Thai","Leelawadee UI",sans-serif}
+@media(min-width:851px){.install-app{display:none}}

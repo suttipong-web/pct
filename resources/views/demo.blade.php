@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#f5f8f6">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>PCT Care | เดโมบริหารข้อไหล่</title>
+    @include('partials.install-head')
     <script>
         window.demoAssetRoot = @json(rtrim(asset('/'), '/'));
         window.demoRoundUrl = @json(route('demo-rounds.store'));
@@ -46,6 +47,7 @@
     </section>
 
     <section class="demo-card" aria-label="หน้าจอสาธิต">
+        @include('partials.install')
         <div id="exercise-overview">
             <div class="patient-select">
                 <label for="demo-patient">เลือกผู้ป่วยตัวอย่างก่อนเริ่ม</label>

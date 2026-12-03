@@ -16,6 +16,8 @@ class ExampleTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk()
+            ->assertSee('manifest.webmanifest')
+            ->assertSee('ติดตั้งแอปบนมือถือ')
             ->assertSee('ประสานมือยกหมุน')
             ->assertSee('สำหรับการสาธิตเท่านั้น')
             ->assertSee('step-heading')

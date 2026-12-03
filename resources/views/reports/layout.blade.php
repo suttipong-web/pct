@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f8f6">
     <title>@yield('title') | PCT Care</title>
+    @include('partials.install-head')
     @vite(['resources/css/report.css', 'resources/js/report.js'])
 </head>
 <body>
@@ -27,6 +28,7 @@
     </div>
 </header>
 <main class="report-main">
+    @include('partials.install')
     @if (request()->routeIs('reports.*'))
         <p id="live-status" class="live-status" role="status">● รายงานอัปเดตอัตโนมัติทุก 5 วินาที</p>
     @endif

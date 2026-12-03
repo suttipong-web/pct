@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f8f6">
     <title>เข้าสู่ระบบ | PCT Care</title>
+    @include('partials.install-head')
     @vite(['resources/css/report.css', 'resources/js/report.js'])
 </head>
 <body>
@@ -30,6 +31,7 @@
             <button class="search-button auth-submit" type="submit">เข้าสู่ระบบ</button>
         </form>
         <p class="auth-note">หากยังไม่มีบัญชี ให้ติดต่อผู้ดูแลระบบของหน่วยงาน</p>
+        @include('partials.install')
     </section>
 </main>
 </body>

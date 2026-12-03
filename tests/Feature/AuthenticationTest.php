@@ -12,6 +12,7 @@ class AuthenticationTest extends TestCase
 
     public function test_guest_must_sign_in_to_use_the_application_and_no_registration_is_available(): void
     {
+        $this->get('/login')->assertOk()->assertSee('manifest.webmanifest')->assertSee('ติดตั้งแอปบนมือถือ');
         $this->get('/')->assertRedirect(route('login'));
         $this->get('/reports')->assertRedirect(route('login'));
         $this->post('/demo-rounds', [])->assertRedirect(route('login'));
